@@ -23,10 +23,11 @@ Support tickets arrive as messy free text, making it hard to track urgent compla
 
 ## Dashboard Preview
 
-*(Add your Streamlit screenshots to `assets/` or delete these two lines if not adding images yet)*
+![Dashboard KPIs](assets/Dashboard_overview.png)
+![Text-to-SQL Search 1](assets/text_to_sql_01.png)
+![Text-to-SQL Search 2](assets/text_to_sql_02.png)
+![Text-to-SQL Search 3](assets/text_to_sql_03.png)
 
-![Dashboard KPIs](assets/dashboard_overview.png)
-![Text-to-SQL Search](assets/text_to_sql.png)
 
 ## Tech Stack
 
