@@ -1,85 +1,52 @@
-# Automated Customer Feedback & Churn Triage Engine
+# Customer Feedback & Churn Triage Pipeline
 
-An end-to-end GenAI Data Engineering pipeline that transforms unstructured customer support tickets into structured relational data in **MySQL**, paired with a **Natural Language to SQL (Text-to-SQL)** analytics web application built with **Streamlit**.
+An end-to-end Python pipeline that turns unstructured customer support tickets into structured MySQL records using the Gemini API and Pydantic, paired with a Streamlit dashboard and a read-only Text-to-SQL search bar.
 
----
+## Project Overview
 
-## Business Problem
-Customer support teams receive thousands of unstructured tickets daily. Traditional keyword or Regex rules fail to capture customer intent, urgency, or churn risk—causing critical payment failures and account cancellation threats to get buried under routine feedback.
+Support tickets arrive as messy free text, making it hard to track urgent complaints or spot customers at risk of churning. This project automates ticket classification into a fixed schema, loads verified records into MySQL, and gives non-technical users a simple interface to filter KPIs and query the database in plain English.
 
-This pipeline automates unstructured-to-SQL data enrichment and enables non-technical stakeholders to query support metrics using plain English.
+## Pipeline Workflow
 
----
+1. **Structured Extraction (`extract_feedback.py`)**
+   - Reads **100 unstructured customer support tickets** from `raw_tickets.csv`.
+   - Calls the **Gemini API** with **Pydantic** schema validation to extract **5 structured fields** into JSON: `sentiment`, `issue_category`, `urgency_score`, `churn_risk`, and `summary`.
 
-## System Architecture
+2. **Database Loading (`etl_pipeline.py`, `sql/schema.sql`)**
+   - Loads parsed records into MySQL using parameterized queries to prevent SQL injection and duplicate entries.
+   - Uses retry logic to handle API timeouts cleanly.
+   - Across the dataset, the pipeline flagged **33 high-urgency issues** and **25 churn-risk customers**.
 
-```text
-[Raw Support Tickets (CSV)]
-         │
-         ▼  (Python Batch Ingestion + Exponential Backoff Retry)
-[Google Gemini API + Pydantic Schema Enforcement]
-         │
-         ▼  (Strict JSON: Sentiment, Category, Urgency, Churn Risk)
-[MySQL Relational Database (Idempotent Upsert)]
-         │
-         ▼  (Live KPI Metrics + Read-Only Text-to-SQL Guardrails)
-[Streamlit Interactive Analytics App]
-```
+3. **Interactive Dashboard & Text-to-SQL (`app.py`)**
+   - Built a **Streamlit** app displaying live KPI metrics and ticket breakdowns directly from MySQL.
+   - Added a plain-English **Text-to-SQL** search bar restricted to read-only `SELECT` queries so users can explore ticket data without writing SQL.
 
----
+## Dashboard Preview
 
-## Key Technical Features
-- **Structured Output Enforcement:** Uses **Pydantic (`BaseModel` & `Literal`)** with the Google Gemini API to guarantee strict schema compliance and prevent malformed text from breaking database ingestion.
-- **Fault-Tolerant & Idempotent ETL:** Implements retry logic with exponential backoff for API resilience (`503`/`429` handling) and MySQL `ON DUPLICATE KEY UPDATE` parameterized queries to prevent SQL injection and duplicate records.
-- **Safe Text-to-SQL Interface:** Injects DDL table schemas into prompts to generate accurate MySQL `SELECT` queries from plain English, protected by read-only validation guardrails.
+*(Add your Streamlit screenshots to `assets/` or delete these two lines if not adding images yet)*
 
----
+![Dashboard KPIs](assets/dashboard_overview.png)
+![Text-to-SQL Search](assets/text_to_sql.png)
 
 ## Tech Stack
-- **Language:** Python 3.14
-- **LLM & Validation:** Google Gemini API (`google-genai`), Pydantic
-- **Data Processing & Database:** Pandas, MySQL, `mysql-connector-python`
-- **Frontend & Visualization:** Streamlit
-- **Security & Configuration:** `python-dotenv`
 
----
+- **Extraction & Validation:** Python, Gemini API, Pydantic, JSON
+- **Database:** MySQL
+- **App & Visualization:** Streamlit
 
-## Setup & Installation
+## Repository Structure
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com
-   cd customer-feedback-pipeline
-   ```
+- `extract_feedback.py` — Gemini API + Pydantic structured extraction script
+- `etl_pipeline.py` — Batch processing, retry logic, and MySQL loader
+- `app.py` — Streamlit KPI dashboard and read-only Text-to-SQL interface
+- `api_check.py` — Quick Gemini API connection test
+- `raw_tickets.csv` — Input dataset of 100 customer support tickets
+- `sql/schema.sql` — MySQL database and table schema
+- `.env.example` — Template for required API and MySQL environment variables
+- `requirements.txt` — Python dependencies
 
-2. **Install dependencies**
+## How to Run Locally
+
+1. Clone the repository and install dependencies:
    ```bash
    pip install -r requirements.txt
-   ```
-
-3. **Configure environment variables**
-   Create a `.env` file in the root directory:
-   ```env
-   GEMINI_API_KEY=your_gemini_api_key
-   DB_HOST=localhost
-   DB_USER=root
-   DB_PASSWORD=your_mysql_password
-   DB_NAME=customer_triage_db
-   ```
-
-4. **Initialize MySQL database**
-   Run `schema.sql` in MySQL Workbench to create `customer_triage_db` and `analyzed_tickets`.
-
-5. **Run the ETL pipeline & launch the app**
-   ```bash
-   python etl_pipeline.py
-   streamlit run app.py
-   ```
-   
-## Application Preview
-
-### Executive KPI & Issue Category Overview
-![Dashboard Overview](assets/dashboard_overview.png)
-
-### Natural Language to SQL Query Engine
-![Text-to-SQL Demo](assets/text_to_sql_demo.png)
